@@ -1,31 +1,51 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import 'controllers/auth_controller.dart';
 import 'utils/app_theme.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/home_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const SenOntarioApp());
+
+  final controller = AuthController();
+
+  try {
+    await controller.restoreSession();
+  } catch (_) {
+    debugPrint('Impossible de restaurer la session.');
+  }
+
+  runApp(SenOntarioApp(controller: controller));
 }
 
 class SenOntarioApp extends StatelessWidget {
-  const SenOntarioApp({super.key});
+  final AuthController? controller;
+
+  const SenOntarioApp({super.key, this.controller});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SenOntario',
-      debugShowCheckedModeBanner: false,
+    return ChangeNotifierProvider(
+      create: (_) => controller ?? AuthController(),
 
-      theme: AppTheme.lightTheme,
+      child: MaterialApp(
+        title: 'SenOntario',
 
-      initialRoute: '/login',
+        debugShowCheckedModeBanner: false,
 
-      routes: {
-        '/login': (context) => const LoginScreen(),
-        '/register': (context) => const RegisterScreen(),
-      },
+        theme: AppTheme.lightTheme,
+
+        initialRoute: controller?.isAuthenticated == true ? '/home' : '/login',
+
+        routes: {
+          '/login': (context) => const LoginScreen(),
+          '/register': (context) => const RegisterScreen(),
+          '/home': (context) => const HomeScreen(),
+        },
+      ),
     );
   }
 }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/auth_controller.dart';
+import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/validators.dart';
 import '../../widgets/app_logo.dart';
@@ -19,12 +22,44 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  void _login() {
-    if (_formKey.currentState!.validate()) {
-      FocusScope.of(context).unfocus();
+  bool _isLoading = false;
+
+  // Authentification de l'utilisateur
+  Future<void> _login() async {
+    if (_isLoading || !_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() => _isLoading = true);
+
+    try {
+      await context.read<AuthController>().login(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+    } on AuthException catch (error) {
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Formulaire valide')));
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      debugPrint('Login error: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible de se connecter.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -32,6 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+
     super.dispose();
   }
 
@@ -74,20 +110,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Fonctionnalité à venir'),
-                            ),
-                          );
-                        },
+                        onPressed: _isLoading
+                            ? null
+                            : () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Fonctionnalité à venir'),
+                                  ),
+                                );
+                              },
                         child: const Text('Mot de passe oublié ?'),
                       ),
                     ),
 
                     const SizedBox(height: 40),
 
-                    CustomButton(text: 'Se connecter', onPressed: _login),
+                    CustomButton(
+                      text: _isLoading
+                          ? 'Connexion en cours...'
+                          : 'Se connecter',
+                      onPressed: _isLoading ? null : _login,
+                    ),
 
                     const SizedBox(height: 20),
 
@@ -98,9 +141,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Text('Nouveau sur l’application ?'),
 
                         TextButton(
-                          onPressed: () {
-                            Navigator.pushNamed(context, '/register');
-                          },
+                          onPressed: _isLoading
+                              ? null
+                              : () {
+                                  Navigator.pushNamed(context, '/register');
+                                },
                           child: const Text(
                             'Créer un compte',
                             style: TextStyle(

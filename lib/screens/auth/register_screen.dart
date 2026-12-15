@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../controllers/auth_controller.dart';
+import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/validators.dart';
 import '../../widgets/app_logo.dart';
@@ -22,15 +25,55 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  void _register() {
-    if (_formKey.currentState!.validate()) {
-      FocusScope.of(context).unfocus();
+  bool _isLoading = false;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+  // Inscription dans SQLite
+  Future<void> _register() async {
+    if (_isLoading || !_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() => _isLoading = true);
+
+    try {
+      await context.read<AuthController>().register(
+        name: _nameController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      final messenger = ScaffoldMessenger.of(context);
+
+      Navigator.pop(context);
+
+      messenger.showSnackBar(
         const SnackBar(
-          content: Text('Formulaire valide. Enregistrement à connecter.'),
+          content: Text('Compte créé avec succès !'),
+          backgroundColor: AppColors.primary,
         ),
       );
+    } on AuthException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      debugPrint('Registration error: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Une erreur est survenue. Réessayez.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -111,7 +154,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 10),
 
-                    CustomButton(text: 'Créer un compte', onPressed: _register),
+                    CustomButton(
+                      text: _isLoading
+                          ? 'Création en cours...'
+                          : 'Créer un compte',
+                      onPressed: _isLoading ? null : _register,
+                    ),
 
                     const SizedBox(height: 15),
 
@@ -122,9 +170,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const Text('Déjà un compte ?'),
 
                         TextButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
+                          onPressed: _isLoading
+                              ? null
+                              : () => Navigator.pop(context),
                           child: const Text(
                             'Se connecter',
                             style: TextStyle(

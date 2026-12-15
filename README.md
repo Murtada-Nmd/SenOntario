@@ -1,110 +1,133 @@
-# Rapport de dépannage et validation POST – HP ProLiant DL360 G6
+# SenOntario
 
-## 1. Contexte et problématique
+Application communautaire Flutter pour faciliter l'intégration et les échanges des Sénégalais de l'Ontario.
 
-Le serveur rencontrait un problème de démarrage (absence de POST / le serveur ne démarrait pas). Conformément à la procédure d'isolation de panne recommandée, l'objectif était de tester individuellement le second processeur (CPU2) dans le premier emplacement (Socket 1 / Proc 1), afin d'écarter un dysfonctionnement du Socket 2 ou d'un composant défectueux.
-<img width="900" height="1600" alt="WhatsApp Image 2026-09-24 at 09 26 23" src="https://github.com/user-attachments/assets/4fdef68f-2e88-48ac-8616-7e7ec427878d" />
+**Auteur :** Ndiogou Dioum  
+**Projet :** Développement d’applications — Techniques des Systèmes Informatiques, Collège Boréal, automne 2026  
+**Plateforme de démonstration :** Windows
 
-## 2. Configuration matérielle de test (configuration minimale POST)
+## Présentation
 
-Conformément aux prérequis de la configuration minimale POST :
+SenOntario transpose un prototype Figma en application locale. Elle regroupe un fil d'actualité, un annuaire de démonstration, des événements et un guide du nouvel arrivant. Le projet met en pratique les formulaires, la navigation, les modèles, la persistance et la gestion d'état Flutter.
 
-Processeur (Proc 1) : un processeur Intel Xeon E5620 (2,40 GHz) / E5540 (2,53 GHz) installé dans le Socket 1.
+## Fonctionnalités
 
-Mémoire (DIMM) : une barrette de mémoire installée dans le premier slot blanc du CPU1 (PROC 1 DIMM 3 / Slot A1).
+| Module | Fonctionnalités |
+| --- | --- |
+| Authentification | Inscription, connexion, validation, session locale, déconnexion |
+| Publications | Création, lecture, modification et suppression de ses publications ; commentaires |
+| Annuaire | Recherche, filtres par catégorie, fiches de démonstration |
+| Événements | Liste, détail, participation, confirmation et annulation locales |
+| Guide | OHIP, logement, études et numéro d'assurance sociale |
+| Profil | Consultation et modification du nom, téléphone, ville et biographie |
 
-Stockage et cartes : tests d'amorçage réalisés sans cartes d'extension PCIe supplémentaires.
+## Technologies et données
 
-Alimentation : unités d'alimentation connectées en configuration simple (message d'avertissement standard 1615-Power Supply Failure or Power Supply Unplugged in Bay 2, causé par la seule présence de la baie 1).
-<img width="900" height="1600" alt="WhatsApp Image 2026-09-24 at 09 26 23 (1)" src="https://github.com/user-attachments/assets/516caa38-8c75-4a76-9540-6602f0d029c1" />
-<img width="900" height="1600" alt="WhatsApp Image 2026-09-24 at 09 26 23 (1)" src="https://github.com/user-attachments/assets/516caa38-8c75-4a76-9540-6602f0d029c1" />
+- Flutter et Dart : interface et logique applicative.
+- Material et widgets réutilisables : identité visuelle et formulaires.
+- Provider et ChangeNotifier : état de l'authentification et notifications.
+- SQLite (`sqflite`, `sqflite_common_ffi`) : comptes et profils, prise en charge Windows.
+- `cryptography` : PBKDF2-HMAC-SHA256, sel aléatoire, 600 000 itérations ; stockage du hash du mot de passe.
+- `shared_preferences` : identifiant de session, publications et commentaires sérialisés en JSON, participations aux événements.
+- Git : historique des fonctionnalités et corrections.
 
+## Installation et lancement sur Windows
 
+Prérequis : Flutter SDK compatible avec `pubspec.yaml`, Git, Visual Studio avec la charge de travail de développement Desktop en C++ et environnement Windows Flutter configuré. Visual Studio Code peut servir d'éditeur.
 
-## 3. Résultats des tests et captures d'écran
+Depuis la racine du dépôt cloné ou du projet extrait :
 
-A. Écran de démarrage BIOS et détection du processeur
-<img width="900" height="1600" alt="WhatsApp Image 2026-09-24 at 09 26 23 (3)" src="https://github.com/user-attachments/assets/9cbc1479-1e81-42bb-b930-334e551cc353" />
+```powershell
+flutter doctor
+flutter pub get
+flutter devices
+flutter run -d windows
+```
 
-Lors du démarrage, le serveur passe l'étape POST (Power-On Self-Test) :
+La configuration SQLite actuelle ne prend pas en charge le Web. Android peut être ciblé après configuration du SDK et validation sur appareil ; la démonstration confirmée est Windows.
 
-Processeur détecté : 1 Processor(s) detected, 4 total cores enabled, Hyperthreading is enabled
+## Architecture
 
-Modèle : Intel(R) Xeon(R) CPU E5620 @ 2.40GHz (ou E5540 @ 2.53GHz)
+```text
+lib/
+├── main.dart
+├── controllers/
+│   └── auth_controller.dart
+├── models/
+│   ├── user.dart
+│   └── community_post.dart
+├── services/
+│   ├── database_service.dart
+│   ├── password_service.dart
+│   ├── auth_service.dart
+│   ├── session_service.dart
+│   └── community_store.dart
+├── screens/
+│   ├── auth/
+│   │   ├── login_screen.dart
+│   │   └── register_screen.dart
+│   ├── home_screen.dart
+│   └── community/
+│       ├── post_editor_screen.dart
+│       ├── post_details_screen.dart
+│       ├── directory_screen.dart
+│       ├── events_screen.dart
+│       ├── guide_screen.dart
+│       └── profile_screen.dart
+├── utils/
+└── widgets/
+assets/
+test/
+```
 
-Statut de démarrage : progression de l'étalonnage thermique (Power and Thermal Calibration in Progress...) et chargement du BIOS sans erreur critique de socket.
+Les écrans transmettent les opérations aux services. `AuthController` conserve l'utilisateur courant et notifie les widgets ; `CommunityStore` conserve les publications et notifie le fil d'actualité. `DatabaseService` centralise les opérations SQLite. `PasswordService` calcule et vérifie les hashes ; `SessionService` mémorise l'identifiant du compte.
 
-B. Diagnostic de la mémoire BIOS (BIOS Memory Diagnostic)
+## Vérifications
 
-Accès à l'utilitaire de diagnostic mémoire pour valider la configuration des bancs RAM :
+```powershell
+dart format lib test
+flutter analyze
+flutter test
+```
 
-PROC 1 DIMM 3 : 8192 MB détectés.
-<img width="1600" height="900" alt="WhatsApp Image 2026-09-24 at 09 26 23 (4)" src="https://github.com/user-attachments/assets/d8fd18d8-3f85-4668-99e2-58ae8b4cf028" />
+Dernier bilan automatisé communiqué : **45 tests réussis**, aucune anomalie d'analyse statique. Ce bilan précède la correction de l'initialisation SQLite sur Windows ; relancer ces commandes sur la version finale. La capture d'accueil Windows confirme l'affichage du compte connecté.
 
+## Démonstration
 
-Tous les autres emplacements (PROC 1 et PROC 2) indiquent « Not Installed ».
+1. Créer un compte fictif et se connecter.
+2. Créer une publication, consulter son détail et ajouter un commentaire.
+3. Modifier puis supprimer cette publication.
+4. Rechercher un commerce dans l'annuaire et ouvrir sa fiche.
+5. Ouvrir un événement et enregistrer puis annuler sa participation.
+6. Consulter le guide du nouvel arrivant et modifier son profil.
+7. Fermer et relancer l'application pour vérifier la session et la persistance, puis se déconnecter.
 
-Mémoire totale configurée / disponible : 8192 MB OK.
+## Captures d'écran
 
-## C. Configuration système BIOS (utilitaire RBSU)
+Pour illustrer la version exécutée, créer `docs/screenshots/` et y placer des captures anonymisées. Emplacements suggérés :
 
-Dans le ROM-Based Setup Utility (version 3.00) :
+<!-- Une fois les fichiers ajoutés, décommenter les lignes correspondantes.
+![Accueil](docs/screenshots/accueil.png)
+![Connexion](docs/screenshots/connexion.png)
+![Inscription](docs/screenshots/inscription.png)
+![Publication](docs/screenshots/publication.png)
+![Détail](docs/screenshots/detail.png)
+![Annuaire](docs/screenshots/annuaire.png)
+![Événements](docs/screenshots/evenements.png)
+![Guide](docs/screenshots/guide.png)
+![Profil](docs/screenshots/profil.png)
+-->
 
-Proc 1 : Intel 2.53GHz, 8MB L3 Cache.
+## Limites et améliorations possibles
 
-Proc 2 : Not Installed.
-<img width="1600" height="900" alt="WhatsApp Image 2026-09-24 at 09 26 23 (6)" src="https://github.com/user-attachments/assets/a25c88d0-0757-4036-a925-cca1c95c61b2" />
+- Application locale de démonstration, sans API distante ni synchronisation entre appareils.
+- Commerces et événements fictifs ; les informations du guide sont générales et doivent être vérifiées auprès des organismes officiels.
+- Pas de messagerie, de calendrier complet, de médias ni de réinitialisation du mot de passe.
+- La session locale n'est pas un mécanisme d'authentification de production.
+- Évolutions envisagées : API sécurisée, base de données distante, notifications et annuaire vérifié.
 
+## Prototype
 
-Mémoire totale : détection confirmée jusqu'à 65 536 MB (64 GB) selon la configuration finale des barrettes réinstallées.
+[Prototype Figma de SenOntario](https://www.figma.com/proto/QBdlVRnpH3u6bbr3XyPAm7/SenOntario?node-id=17-3)
 
-
-
-
-D. Utilitaire de diagnostic système (Diagnostic Utility v2.15)
-
-Le menu principal du diagnostic HP est accessible pour exécuter les tests ciblés :
-
-Memory Test
-
-CPU Test
-
-Boot Disk Test
-
-## 4. Conclusion du diagnostic
-
-Validation du processeur et du Socket 1 : le processeur testé dans le Socket 1 démarre correctement et valide le POST.
-Cause identifiée : le test confirme que le processeur utilisé est fonctionnel. Si le serveur ne démarrait pas lorsque le second socket était occupé, le problème est localisé au niveau du Socket 2 (broches pliées/endommagées) ou de son canal mémoire dédié.
-
-HP ProLiant DL360 G6 – Diagnostic et résolution de panne
-
-Description
-
-Ce projet documente le dépannage d'un serveur HP ProLiant DL360 G6 qui ne démarrait pas. L'objectif était de procéder par élimination en testant la configuration minimale POST et en vérifiant l'état du processeur et du socket.
-
-Étape de test : isolation CPU et configuration minimale POST
-
-Processeur : 1x Intel Xeon (Socket 1)
-
-Mémoire : 1x 8 GB DIMM (Proc 1 Slot 3 / White Slot A1)
-
-Alimentation : Bay 1 alimentée
-
-Résultats obtenus
-
-Power-On Self-Test (POST) : réussi (1 Processor(s) detected).
-
-Diagnostic mémoire BIOS : barrette de 8192 MB détectée sur PROC 1 DIMM 3.
-
-Statut RBSU : Proc 1 reconnu, Proc 2 indiqué comme non installé.
-
-Conclusion : le CPU et le Socket 1 sont pleinement fonctionnels. Le défaut de démarrage initial est attribué au Socket 2 ou à ses broches.
-
-Captures d'écran du diagnostic
-
-Écran POST : détection du CPU Xeon et vitesse QPI.
-
-Memory Diagnostic : validation du slot DIMM 3.
-
-RBSU Utility : configuration générale et mémoire système.
-
+Projet académique réalisé dans le cadre du cours de développement d'applications.

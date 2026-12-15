@@ -8,6 +8,7 @@ environment:
 
 dependencies:
   crypto: ^3.0.8
+  cryptography: ^2.9.0
   flutter:
     sdk: flutter
   image_picker: ^1.2.4

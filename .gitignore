@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# SQLite Web assets generated from the resolved package versions.
+/web/sqlite3.wasm
+/web/sqflite_sw.js

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -40,8 +41,12 @@ class DatabaseService {
   Future<Database> _openDatabase() async {
     final factory = _factory ?? databaseFactory;
 
+    // Sur le Web, SQLite utilise un nom de base, pas un chemin disque.
     final path =
-        _databasePath ?? p.join(await factory.getDatabasesPath(), databaseName);
+        _databasePath ??
+        (kIsWeb
+            ? databaseName
+            : p.join(await factory.getDatabasesPath(), databaseName));
 
     return factory.openDatabase(
       path,
